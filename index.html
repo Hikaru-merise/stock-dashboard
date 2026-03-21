@@ -575,6 +575,157 @@
     }
 
     .btn-apply:hover { filter: brightness(1.15); }
+
+    /* ===== 影響指標パネル ===== */
+    .influence-section {
+      margin-bottom: 20px;
+    }
+
+    .influence-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .influence-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .influence-title .subtitle {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--text-dim);
+    }
+
+    .influence-flow {
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .influence-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .influence-group-label {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 4px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .label-us { background: rgba(59,130,246,0.15); color: #60a5fa; }
+    .label-futures { background: rgba(6,182,212,0.15); color: #22d3ee; }
+    .label-fx { background: rgba(168,85,247,0.15); color: #c084fc; }
+    .label-macro { background: rgba(239,68,68,0.15); color: #f87171; }
+    .label-nikkei { background: rgba(34,197,94,0.15); color: #4ade80; }
+
+    .influence-cards {
+      display: flex;
+      gap: 6px;
+    }
+
+    .inf-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      min-width: 120px;
+      transition: all 0.2s;
+      cursor: default;
+      position: relative;
+    }
+
+    .inf-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+
+    .inf-card.card-us { border-left: 3px solid #3b82f6; }
+    .inf-card.card-futures { border-left: 3px solid #06b6d4; }
+    .inf-card.card-fx { border-left: 3px solid #a855f7; }
+    .inf-card.card-macro { border-left: 3px solid #ef4444; }
+    .inf-card.card-nikkei { border-left: 3px solid #22c55e; }
+
+    .inf-card .inf-name {
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-bottom: 2px;
+      white-space: nowrap;
+    }
+
+    .inf-card .inf-price {
+      font-size: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .inf-card .inf-change {
+      font-size: 11px;
+      font-weight: 600;
+      margin-top: 1px;
+    }
+
+    .inf-card .inf-tag {
+      font-size: 8px;
+      padding: 1px 5px;
+      border-radius: 3px;
+      margin-top: 3px;
+      display: inline-block;
+    }
+
+    .inf-tag-strong { background: rgba(245,158,11,0.2); color: #f59e0b; }
+    .inf-tag-medium { background: rgba(59,130,246,0.2); color: #448aff; }
+
+    .influence-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #f59e0b;
+      font-size: 18px;
+      min-width: 20px;
+      text-shadow: 0 0 8px rgba(245,158,11,0.5);
+      animation: arrow-pulse 2s infinite;
+    }
+
+    @keyframes arrow-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .influence-summary {
+      margin-top: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 3px solid #06b6d4;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 11px;
+      color: var(--text-dim);
+      line-height: 1.6;
+    }
+
+    .influence-summary .direction-label {
+      font-weight: 700;
+      font-size: 13px;
+      margin-right: 6px;
+    }
   </style>
 </head>
 <body>
@@ -588,6 +739,123 @@
 </header>
 
 <main>
+  <!-- 日経影響指標セクション -->
+  <div class="influence-section">
+    <div class="influence-header">
+      <div class="influence-title">
+        日経平均 影響指標
+        <span class="subtitle">— 米国株・先物・為替 → 日経への影響フロー</span>
+      </div>
+      <div style="font-size:11px;color:var(--text-dim);" id="infUpdateTime">更新中...</div>
+    </div>
+    <div class="influence-flow" id="influenceFlow">
+      <!-- US Markets -->
+      <div class="influence-group">
+        <div class="influence-group-label label-us">米国市場 22:30〜6:00</div>
+        <div class="influence-cards">
+          <div class="inf-card card-us" id="inf-dji">
+            <div class="inf-name">NYダウ</div>
+            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-change">--</div>
+            <span class="inf-tag inf-tag-strong">強影響</span>
+          </div>
+          <div class="inf-card card-us" id="inf-nasdaq">
+            <div class="inf-name">NASDAQ</div>
+            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-change">--</div>
+            <span class="inf-tag inf-tag-strong">強影響</span>
+          </div>
+          <div class="inf-card card-us" id="inf-sp500">
+            <div class="inf-name">S&P 500</div>
+            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-change">--</div>
+            <span class="inf-tag inf-tag-strong">強影響</span>
+          </div>
+          <div class="inf-card card-us" id="inf-vix">
+            <div class="inf-name">VIX 恐怖指数</div>
+            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-change">--</div>
+            <span class="inf-tag inf-tag-medium">リスク指標</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="influence-arrow">→</div>
+
+      <!-- Futures -->
+      <div class="influence-group">
+        <div class="influence-group-label label-futures">先物 24H</div>
+        <div class="influence-cards">
+          <div class="inf-card card-futures" id="inf-nk-futures">
+            <div class="inf-name">CME日経先物</div>
+            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-change">--</div>
+            <span class="inf-tag inf-tag-strong">翌朝予測</span>
+          </div>
+          <div class="inf-card card-futures" id="inf-dji-futures">
+            <div class="inf-name">ダウ先物</div>
+            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-change">--</div>
+            <span class="inf-tag inf-tag-medium">間接影響</span>
+          </div>
+          <div class="inf-card card-futures" id="inf-nq-futures">
+            <div class="inf-name">NASDAQ先物</div>
+            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-change">--</div>
+            <span class="inf-tag inf-tag-medium">間接影響</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="influence-arrow">→</div>
+
+      <!-- FX & Macro -->
+      <div class="influence-group">
+        <div class="influence-group-label label-fx">為替・金利</div>
+        <div class="influence-cards">
+          <div class="inf-card card-fx" id="inf-usdjpy">
+            <div class="inf-name">ドル円 USD/JPY</div>
+            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-change">--</div>
+            <span class="inf-tag inf-tag-strong">増幅/減衰</span>
+          </div>
+          <div class="inf-card card-macro" id="inf-us10y">
+            <div class="inf-name">米10年債利回り</div>
+            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-change">--</div>
+            <span class="inf-tag inf-tag-medium">構造影響</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="influence-arrow">→</div>
+
+      <!-- Result: Nikkei -->
+      <div class="influence-group">
+        <div class="influence-group-label label-nikkei">日本市場 9:00〜15:30</div>
+        <div class="influence-cards">
+          <div class="inf-card card-nikkei" id="inf-nikkei">
+            <div class="inf-name">日経平均</div>
+            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-change">--</div>
+            <span class="inf-tag inf-tag-strong">最終結果</span>
+          </div>
+          <div class="inf-card card-nikkei" id="inf-topix" style="border-color:#f59e0b">
+            <div class="inf-name">TOPIX</div>
+            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-change">--</div>
+            <span class="inf-tag inf-tag-medium">参考指標</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 影響サマリー -->
+    <div class="influence-summary" id="influenceSummary">
+      データ取得中...
+    </div>
+  </div>
+
   <!-- Ticker bar -->
   <div class="ticker-bar" id="tickerBar"></div>
 
@@ -1361,8 +1629,138 @@ function updateClock() {
 }
 
 // ========================================
+//  日経平均 影響指標
+// ========================================
+const INFLUENCE_SYMBOLS = [
+  { id: 'inf-dji',         symbol: '^DJI',      name: 'NYダウ',        fmt: 'index' },
+  { id: 'inf-nasdaq',      symbol: '^IXIC',     name: 'NASDAQ',       fmt: 'index' },
+  { id: 'inf-sp500',       symbol: '^GSPC',     name: 'S&P 500',     fmt: 'index' },
+  { id: 'inf-vix',         symbol: '^VIX',      name: 'VIX',          fmt: 'vix' },
+  { id: 'inf-nk-futures',  symbol: 'NKD=F',     name: 'CME日経先物',  fmt: 'index' },
+  { id: 'inf-dji-futures', symbol: 'YM=F',      name: 'ダウ先物',     fmt: 'index' },
+  { id: 'inf-nq-futures',  symbol: 'NQ=F',      name: 'NASDAQ先物',   fmt: 'index' },
+  { id: 'inf-usdjpy',      symbol: 'JPY=X',     name: 'USD/JPY',     fmt: 'fx' },
+  { id: 'inf-us10y',       symbol: '^TNX',      name: '米10年債',     fmt: 'yield' },
+  { id: 'inf-nikkei',      symbol: '^N225',     name: '日経平均',     fmt: 'index' },
+  { id: 'inf-topix',       symbol: '1306.T',    name: 'TOPIX ETF',   fmt: 'index' },
+];
+
+async function fetchInfluenceData() {
+  const promises = INFLUENCE_SYMBOLS.map(async (item) => {
+    try {
+      const url = `https://query1.finance.yahoo.com/v8/finance/chart/${item.symbol}?range=1d&interval=5m&includePrePost=false`;
+      const data = await fetchWithProxy(url);
+      const result = data.chart.result[0];
+      const meta = result.meta;
+      const price = meta.regularMarketPrice;
+      const prevClose = meta.chartPreviousClose || meta.previousClose;
+      const change = prevClose ? ((price - prevClose) / prevClose * 100) : 0;
+
+      return { ...item, price, prevClose, change, ok: true };
+    } catch (e) {
+      console.warn(`Influence fetch failed: ${item.symbol}`, e.message);
+      return { ...item, ok: false };
+    }
+  });
+
+  const results = await Promise.allSettled(promises);
+  const infData = results.map(r => r.value);
+
+  // カードを更新
+  infData.forEach(d => {
+    const el = document.getElementById(d.id);
+    if (!el || !d.ok) return;
+
+    const priceEl = el.querySelector('.inf-price');
+    const changeEl = el.querySelector('.inf-change');
+
+    let priceStr;
+    if (d.fmt === 'fx') {
+      priceStr = d.price.toFixed(2);
+    } else if (d.fmt === 'yield') {
+      priceStr = d.price.toFixed(3) + '%';
+    } else if (d.fmt === 'vix') {
+      priceStr = d.price.toFixed(2);
+    } else {
+      priceStr = d.price >= 10000 ? d.price.toLocaleString(undefined, {maximumFractionDigits:0})
+                                  : d.price.toLocaleString(undefined, {maximumFractionDigits:2});
+    }
+
+    priceEl.textContent = priceStr;
+    priceEl.style.color = 'var(--text)';
+
+    const isUp = d.change >= 0;
+    const changeColor = d.fmt === 'vix'
+      ? (isUp ? 'var(--red)' : 'var(--green)')  // VIXは逆: 上昇=悪い
+      : (isUp ? 'var(--green)' : 'var(--red)');
+    changeEl.textContent = `${isUp ? '+' : ''}${d.change.toFixed(2)}%`;
+    changeEl.style.color = changeColor;
+  });
+
+  // 影響サマリーを生成
+  generateInfluenceSummary(infData);
+
+  // 更新時刻
+  const now = new Date();
+  document.getElementById('infUpdateTime').textContent =
+    `最終更新: ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+}
+
+function generateInfluenceSummary(data) {
+  const find = (id) => data.find(d => d.id === id);
+  const sp = find('inf-sp500');
+  const nk = find('inf-nk-futures');
+  const fx = find('inf-usdjpy');
+  const vix = find('inf-vix');
+  const nikkei = find('inf-nikkei');
+
+  let parts = [];
+  let direction = '';
+  let dirClass = '';
+
+  if (sp?.ok) {
+    const s = sp.change >= 0 ? '上昇' : '下落';
+    parts.push(`<strong style="color:#60a5fa">S&P500</strong> ${sp.change >= 0 ? '+':''}${sp.change.toFixed(2)}%${s}`);
+  }
+  if (nk?.ok) {
+    const s = nk.change >= 0 ? '上昇' : '下落';
+    parts.push(`<strong style="color:#22d3ee">CME日経先物</strong> ${nk.change >= 0 ? '+':''}${nk.change.toFixed(2)}%${s}`);
+  }
+  if (fx?.ok) {
+    const level = fx.price;
+    const dir = fx.change >= 0 ? '円安方向' : '円高方向';
+    parts.push(`<strong style="color:#c084fc">ドル円</strong> ${level.toFixed(1)}円 (${dir})`);
+  }
+  if (vix?.ok) {
+    let vixLevel = vix.price < 15 ? '安定域' : vix.price < 20 ? 'やや警戒' : vix.price < 30 ? '警戒域' : '恐怖域';
+    parts.push(`<strong style="color:#f87171">VIX</strong> ${vix.price.toFixed(1)} (${vixLevel})`);
+  }
+
+  // 方向感の判定
+  let score = 0;
+  if (sp?.ok) score += sp.change > 0 ? 1 : -1;
+  if (nk?.ok) score += nk.change > 0 ? 1.5 : -1.5;
+  if (fx?.ok) score += fx.change > 0 ? 0.5 : -0.5; // 円安=プラス
+  if (vix?.ok) score += vix.change < 0 ? 0.5 : -0.5; // VIX下落=プラス
+
+  if (score > 1) { direction = '↑ 上昇圧力'; dirClass = 'color:var(--green)'; }
+  else if (score < -1) { direction = '↓ 下落圧力'; dirClass = 'color:var(--red)'; }
+  else { direction = '→ 方向感なし'; dirClass = 'color:var(--text-dim)'; }
+
+  const el = document.getElementById('influenceSummary');
+  if (parts.length > 0) {
+    el.innerHTML = `<span class="direction-label" style="${dirClass}">${direction}</span>` +
+      parts.join(' ｜ ') +
+      `<br><span style="font-size:10px;color:var(--text-dim)">💡 CME日経先物 × ドル円 の2指標で翌日の方向感の80%は掴めます</span>`;
+  }
+}
+
+// ========================================
 //  初期化
 // ========================================
+fetchInfluenceData();
+setInterval(fetchInfluenceData, 120000); // 2分ごとに更新
+
 renderTickers();
 renderChartsGrid();
 renderStats();
