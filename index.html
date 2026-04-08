@@ -4,609 +4,179 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>株価ダッシュボード</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Noto+Sans+Mono:wght@400;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+    /* =============================================
+       デジタル庁デザインシステム（DADS）準拠
+       ============================================= */
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
     :root {
-      --bg: #0f1117;
-      --card: #1a1d2e;
-      --border: #2a2d3e;
-      --text: #e1e4ed;
-      --text-dim: #8b8fa3;
-      --green: #00c853;
-      --red: #ff1744;
-      --blue: #448aff;
-      --purple: #7c4dff;
+      /* DADS Color Tokens */
+      --color-primary-800: #0031d8;
+      --color-primary-700: #264af4;
+      --color-primary-500: #4979f5;
+      --color-primary-50: #e8f1fe;
+
+      --color-gray-900: #1a1a1a;
+      --color-gray-800: #333333;
+      --color-gray-700: #4d4d4d;
+      --color-gray-600: #666666;
+      --color-gray-536: #767676; /* WCAG AA boundary */
+      --color-gray-420: #949494;
+      --color-gray-200: #cccccc;
+      --color-gray-100: #e6e6e6;
+      --color-gray-50: #f2f2f2;
+      --color-white: #ffffff;
+      --color-black: #000000;
+
+      --color-success-1: #259d63;
+      --color-success-2: #197a4b;
+      --color-error-1: #ec0000;
+      --color-error-2: #ce0000;
+      --color-warning-1: #b78f00;
+      --color-warning-2: #927200;
+
+      /* Semantic aliases */
+      --bg: var(--color-gray-50);
+      --surface: var(--color-white);
+      --border: var(--color-gray-200);
+      --text: var(--color-gray-900);
+      --text-secondary: var(--color-gray-536);
+      --text-muted: var(--color-gray-420);
+      --accent: var(--color-primary-700);
+      --up: var(--color-success-1);
+      --down: var(--color-error-1);
+
+      /* DADS Typography */
+      --font-sans: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Noto Sans Mono', monospace;
+
+      /* DADS Radius */
+      --radius-4: 0.25rem;
+      --radius-8: 0.5rem;
+      --radius-12: 0.75rem;
+      --radius-16: 1rem;
+
+      /* DADS Elevation */
+      --elevation-1: 0 2px 8px 1px rgba(0,0,0,0.08);
+      --elevation-2: 0 4px 16px 2px rgba(0,0,0,0.08);
     }
 
     body {
-      font-family: 'Segoe UI', -apple-system, sans-serif;
+      font-family: var(--font-sans);
+      font-size: 1rem;
+      line-height: 1.7;
+      letter-spacing: 0.02em;
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
     }
 
+    /* ===== Header ===== */
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 16px 24px;
+      padding: 12px 24px;
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
-      background: var(--card);
     }
 
     header h1 {
-      font-size: 20px;
-      font-weight: 600;
-      background: linear-gradient(135deg, var(--blue), var(--purple));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    header h1 .badge {
+      display: inline-block;
+      background: var(--color-primary-50);
+      color: var(--color-primary-800);
+      font-size: 0.6875rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: var(--radius-4);
+      letter-spacing: 0.04em;
     }
 
     .header-time {
-      font-size: 13px;
-      color: var(--text-dim);
+      font-size: 0.8125rem;
+      font-family: var(--font-mono);
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .header-time .live {
       display: inline-block;
       width: 8px; height: 8px;
-      background: var(--green);
+      background: var(--up);
       border-radius: 50%;
-      margin-right: 6px;
       animation: pulse 2s infinite;
     }
 
     @keyframes pulse {
       0%, 100% { opacity: 1; }
-      50% { opacity: 0.4; }
+      50% { opacity: 0.3; }
     }
 
+    /* ===== Main ===== */
     main {
-      max-width: 1400px;
+      max-width: 80rem; /* 1280px DADS breakpoint */
       margin: 0 auto;
-      padding: 20px;
+      padding: 1.5rem 1rem;
     }
 
-    /* Ticker bar */
-    .ticker-bar {
-      display: flex;
-      gap: 12px;
-      overflow-x: auto;
-      padding-bottom: 8px;
-      margin-bottom: 20px;
+    @media (min-width: 48rem) {
+      main { padding: 1.5rem 2rem; }
     }
 
-    .ticker-card {
-      flex: 0 0 auto;
-      min-width: 180px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 18px;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .ticker-card:hover, .ticker-card.active {
-      border-color: var(--blue);
-      box-shadow: 0 0 20px rgba(68, 138, 255, 0.15);
-    }
-
-    .ticker-card .symbol {
-      font-size: 14px;
+    /* ===== Section Title ===== */
+    .section-title {
+      font-size: 0.875rem;
       font-weight: 700;
-      margin-bottom: 2px;
-    }
-
-    .ticker-card .name {
-      font-size: 11px;
-      color: var(--text-dim);
-      margin-bottom: 8px;
-    }
-
-    .ticker-card .price {
-      font-size: 20px;
-      font-weight: 600;
-    }
-
-    .ticker-card .change {
-      font-size: 12px;
-      font-weight: 600;
-      margin-top: 2px;
-    }
-
-    .up { color: var(--green); }
-    .down { color: var(--red); }
-
-    /* Grid layout */
-    .dashboard-grid {
-      display: grid;
-      grid-template-columns: 2fr 1fr;
-      gap: 20px;
-    }
-
-    @media (max-width: 900px) {
-      .dashboard-grid { grid-template-columns: 1fr; }
-    }
-
-    .panel {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
-    }
-
-    .panel-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-    }
-
-    .panel-title {
-      font-size: 15px;
-      font-weight: 600;
-    }
-
-    .time-tabs {
-      display: flex;
-      gap: 4px;
-    }
-
-    .time-tabs button {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text-dim);
-      padding: 4px 12px;
-      border-radius: 6px;
-      font-size: 12px;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .time-tabs button:hover { color: var(--text); }
-
-    .time-tabs button.active {
-      background: var(--blue);
-      border-color: var(--blue);
-      color: #fff;
-    }
-
-    /* Chart grid for multiple stocks */
-    .charts-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 16px;
-    }
-
-    .charts-grid.cols-1 { grid-template-columns: 1fr; }
-    .charts-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
-    .charts-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
-
-    .mini-chart-panel {
-      background: rgba(255,255,255,0.02);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .mini-chart-panel:hover {
-      border-color: var(--blue);
-      background: rgba(68, 138, 255, 0.04);
-    }
-
-    .mini-chart-panel.active {
-      border-color: var(--blue);
-      box-shadow: 0 0 12px rgba(68, 138, 255, 0.15);
-    }
-
-    .mini-chart-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 6px;
-    }
-
-    .mini-chart-title {
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    .mini-chart-price {
-      font-size: 12px;
-      font-weight: 600;
-    }
-
-    .mini-chart-container {
-      position: relative;
-      height: 140px;
-    }
-
-    /* Single selected chart (large) */
-    .chart-container {
-      position: relative;
-      height: 320px;
-    }
-
-    /* Stats */
-    .stats-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    .stat-item {
-      background: rgba(255,255,255,0.03);
-      border-radius: 8px;
-      padding: 12px;
-    }
-
-    .stat-label {
-      font-size: 11px;
-      color: var(--text-dim);
-      margin-bottom: 4px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-
-    .stat-value {
-      font-size: 16px;
-      font-weight: 600;
-    }
-
-    /* Right panel */
-    .right-column {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-    }
-
-    /* News */
-    .news-list {
-      list-style: none;
-    }
-
-    .news-item {
-      padding: 12px 0;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .news-item:last-child { border-bottom: none; }
-
-    .news-time {
-      font-size: 11px;
-      color: var(--text-dim);
-      margin-bottom: 4px;
-    }
-
-    .news-title {
-      font-size: 13px;
-      line-height: 1.5;
-    }
-
-    /* Volume chart */
-    .volume-chart-container {
-      position: relative;
-      height: 160px;
-    }
-
-    /* Ranking */
-    .ranking-list { list-style: none; }
-
-    .ranking-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--border);
-      font-size: 13px;
-    }
-
-    .ranking-item:last-child { border-bottom: none; }
-
-    .ranking-symbol {
-      font-weight: 600;
-      min-width: 70px;
-    }
-
-    .ranking-name {
-      color: var(--text-dim);
-      flex: 1;
-      margin: 0 12px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .ranking-change {
-      font-weight: 600;
-      min-width: 70px;
-      text-align: right;
-    }
-
-    /* Bottom grid */
-    .bottom-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 20px;
-      margin-top: 20px;
-    }
-
-    @media (max-width: 900px) {
-      .bottom-grid { grid-template-columns: 1fr; }
-    }
-
-    /* Edit button in ticker bar */
-    .ticker-edit-btn {
-      flex: 0 0 auto;
-      min-width: 48px;
-      height: 100%;
-      min-height: 90px;
-      background: var(--card);
-      border: 2px dashed var(--border);
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: all 0.2s;
-      color: var(--text-dim);
-      font-size: 24px;
-    }
-
-    .ticker-edit-btn:hover {
-      border-color: var(--blue);
-      color: var(--blue);
-    }
-
-    /* Ticker card remove button */
-    .ticker-card {
-      position: relative;
-    }
-
-    .ticker-remove {
-      position: absolute;
-      top: 6px;
-      right: 8px;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: rgba(255,255,255,0.08);
-      border: none;
-      color: var(--text-dim);
-      font-size: 13px;
-      cursor: pointer;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      line-height: 1;
-      transition: all 0.2s;
-    }
-
-    .ticker-card:hover .ticker-remove {
-      display: flex;
-    }
-
-    .ticker-remove:hover {
-      background: var(--red);
-      color: #fff;
-    }
-
-    /* Modal overlay */
-    .modal-overlay {
-      position: fixed;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background: rgba(0,0,0,0.6);
-      backdrop-filter: blur(4px);
-      z-index: 1000;
-      display: none;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .modal-overlay.open {
-      display: flex;
-    }
-
-    .modal {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      width: 560px;
-      max-width: 90vw;
-      max-height: 80vh;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
-    }
-
-    .modal-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 20px 24px 0;
-    }
-
-    .modal-header h2 {
-      font-size: 17px;
-      font-weight: 600;
-    }
-
-    .modal-close {
-      background: none;
-      border: none;
-      color: var(--text-dim);
-      font-size: 22px;
-      cursor: pointer;
-      padding: 4px;
-      line-height: 1;
-    }
-
-    .modal-close:hover { color: var(--text); }
-
-    .modal-search {
-      margin: 16px 24px 0;
-      padding: 10px 14px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
       color: var(--text);
-      font-size: 14px;
-      outline: none;
-      width: calc(100% - 48px);
-      box-sizing: content-box;
-    }
-
-    .modal-search::placeholder { color: var(--text-dim); }
-    .modal-search:focus { border-color: var(--blue); }
-
-    .modal-filters {
+      margin-bottom: 0.5rem;
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 12px 24px 0;
-      flex-wrap: wrap;
     }
 
-    .modal-filters select {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      color: var(--text);
-      font-size: 13px;
-      padding: 6px 10px;
-      outline: none;
-      cursor: pointer;
+    .section-title .sub {
+      font-size: 0.75rem;
+      font-weight: 400;
+      color: var(--text-secondary);
     }
 
-    .modal-filters select:focus { border-color: var(--blue); }
-
-    .modal-count {
-      padding: 6px 24px 0;
-      font-size: 12px;
-      color: var(--text-dim);
-    }
-
-    .modal-list {
-      flex: 1;
-      overflow-y: auto;
-      padding: 8px 24px 16px;
-      list-style: none;
-    }
-
-    .modal-list-item {
-      display: flex;
-      align-items: center;
-      padding: 10px 12px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: background 0.15s;
-      gap: 12px;
-    }
-
-    .modal-list-item:hover {
-      background: rgba(255,255,255,0.05);
-    }
-
-    .modal-list-item input[type="checkbox"] {
-      accent-color: var(--blue);
-      width: 16px;
-      height: 16px;
-      cursor: pointer;
-    }
-
-    .modal-list-item .item-symbol {
-      font-weight: 700;
-      font-size: 14px;
-      min-width: 55px;
-    }
-
-    .modal-list-item .item-name {
-      flex: 1;
-      font-size: 13px;
-    }
-
-    .modal-list-item .item-sector {
-      font-size: 11px;
-      color: var(--text-dim);
-      background: rgba(255,255,255,0.05);
-      padding: 2px 8px;
-      border-radius: 4px;
-    }
-
-    .ticker-card .price .loading-dot {
-      display: inline-block;
-      animation: pulse 1.5s infinite;
-    }
-
-    .modal-footer {
-      padding: 16px 24px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-    }
-
-    .modal-footer button {
-      padding: 8px 20px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .btn-cancel {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text-dim);
-    }
-
-    .btn-cancel:hover { color: var(--text); border-color: var(--text-dim); }
-
-    .btn-apply {
-      background: var(--blue);
-      border: 1px solid var(--blue);
-      color: #fff;
-    }
-
-    .btn-apply:hover { filter: brightness(1.15); }
-
-    /* ===== 影響指標パネル ===== */
+    /* ===== Influence Section ===== */
     .influence-section {
-      margin-bottom: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-12);
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+      box-shadow: var(--elevation-1);
     }
 
     .influence-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
-    }
-
-    .influence-title {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .influence-title .subtitle {
-      font-size: 11px;
-      font-weight: 400;
-      color: var(--text-dim);
+      margin-bottom: 0.75rem;
     }
 
     .influence-flow {
       display: flex;
       align-items: stretch;
-      gap: 8px;
+      gap: 6px;
       overflow-x: auto;
       padding-bottom: 4px;
     }
@@ -619,21 +189,20 @@
     }
 
     .influence-group-label {
-      font-size: 9px;
+      font-size: 0.625rem;
       font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      padding: 2px 8px;
-      border-radius: 4px;
+      letter-spacing: 0.06em;
       text-align: center;
+      padding: 2px 8px;
+      border-radius: var(--radius-4);
       white-space: nowrap;
     }
 
-    .label-us { background: rgba(59,130,246,0.15); color: #60a5fa; }
-    .label-futures { background: rgba(6,182,212,0.15); color: #22d3ee; }
-    .label-fx { background: rgba(168,85,247,0.15); color: #c084fc; }
-    .label-macro { background: rgba(239,68,68,0.15); color: #f87171; }
-    .label-nikkei { background: rgba(34,197,94,0.15); color: #4ade80; }
+    .label-us { background: #e8f1fe; color: #0031d8; }
+    .label-futures { background: #e0f7fa; color: #006064; }
+    .label-fx { background: #f3e5f5; color: #6a1b9a; }
+    .label-macro { background: #fce4ec; color: #b71c1c; }
+    .label-nikkei { background: #e8f5e9; color: #1b5e20; }
 
     .influence-cards {
       display: flex;
@@ -641,112 +210,642 @@
     }
 
     .inf-card {
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: var(--radius-8);
       padding: 8px 12px;
-      min-width: 120px;
-      transition: all 0.2s;
-      cursor: default;
-      position: relative;
+      min-width: 110px;
+      transition: box-shadow 0.2s;
     }
 
     .inf-card:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      box-shadow: var(--elevation-2);
     }
 
-    .inf-card.card-us { border-left: 3px solid #3b82f6; }
-    .inf-card.card-futures { border-left: 3px solid #06b6d4; }
-    .inf-card.card-fx { border-left: 3px solid #a855f7; }
-    .inf-card.card-macro { border-left: 3px solid #ef4444; }
-    .inf-card.card-nikkei { border-left: 3px solid #22c55e; }
+    .inf-card.card-us { border-left: 3px solid #264af4; }
+    .inf-card.card-futures { border-left: 3px solid #00838f; }
+    .inf-card.card-fx { border-left: 3px solid #7b1fa2; }
+    .inf-card.card-macro { border-left: 3px solid #c62828; }
+    .inf-card.card-nikkei { border-left: 3px solid var(--up); }
 
     .inf-card .inf-name {
-      font-size: 10px;
-      color: var(--text-dim);
-      margin-bottom: 2px;
+      font-size: 0.625rem;
+      color: var(--text-secondary);
+      margin-bottom: 1px;
       white-space: nowrap;
     }
 
     .inf-card .inf-price {
-      font-size: 16px;
+      font-size: 1rem;
       font-weight: 700;
+      font-family: var(--font-mono);
       white-space: nowrap;
+      color: var(--text-muted);
     }
 
     .inf-card .inf-change {
-      font-size: 11px;
-      font-weight: 600;
-      margin-top: 1px;
+      font-size: 0.6875rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
     }
 
     .inf-card .inf-tag {
-      font-size: 8px;
+      font-size: 0.5rem;
+      font-weight: 700;
       padding: 1px 5px;
-      border-radius: 3px;
-      margin-top: 3px;
+      border-radius: var(--radius-4);
+      margin-top: 2px;
       display: inline-block;
     }
 
-    .inf-tag-strong { background: rgba(245,158,11,0.2); color: #f59e0b; }
-    .inf-tag-medium { background: rgba(59,130,246,0.2); color: #448aff; }
+    .inf-tag-strong { background: #fff8e1; color: #f57f17; }
+    .inf-tag-medium { background: var(--color-primary-50); color: var(--color-primary-800); }
 
     .influence-arrow {
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      color: #f59e0b;
-      font-size: 18px;
-      min-width: 20px;
-      text-shadow: 0 0 8px rgba(245,158,11,0.5);
-      animation: arrow-pulse 2s infinite;
-    }
-
-    @keyframes arrow-pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.4; }
+      color: var(--text-muted);
+      font-size: 1rem;
+      min-width: 16px;
     }
 
     .influence-summary {
-      margin-top: 8px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-left: 3px solid #06b6d4;
-      border-radius: 8px;
+      margin-top: 0.5rem;
+      background: var(--color-primary-50);
+      border: 1px solid #c5d8f8;
+      border-radius: var(--radius-8);
       padding: 8px 14px;
-      font-size: 11px;
-      color: var(--text-dim);
+      font-size: 0.75rem;
+      color: var(--color-gray-700);
       line-height: 1.6;
     }
 
     .influence-summary .direction-label {
       font-weight: 700;
-      font-size: 13px;
+      font-size: 0.875rem;
       margin-right: 6px;
     }
+
+    /* ===== Ticker bar ===== */
+    .ticker-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 1rem;
+    }
+
+    .ticker-card {
+      position: relative;
+      flex: 0 0 auto;
+      min-width: 160px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-8);
+      padding: 10px 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .ticker-card:hover {
+      box-shadow: var(--elevation-1);
+    }
+
+    .ticker-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(38,74,244,0.15);
+    }
+
+    .ticker-card .symbol {
+      font-size: 0.875rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+
+    .ticker-card .name {
+      font-size: 0.6875rem;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .ticker-card .price {
+      font-size: 1.125rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+
+    .ticker-card .change {
+      font-size: 0.75rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+
+    .up { color: var(--up); }
+    .down { color: var(--down); }
+
+    .ticker-remove {
+      position: absolute;
+      top: 4px; right: 6px;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: var(--color-gray-100);
+      border: none;
+      color: var(--text-secondary);
+      font-size: 13px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .ticker-card:hover .ticker-remove { display: flex; }
+
+    .ticker-remove:hover {
+      background: var(--color-error-1);
+      color: var(--color-white);
+    }
+
+    .ticker-edit-btn {
+      flex: 0 0 auto;
+      min-width: 44px;
+      min-height: 80px;
+      background: var(--surface);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 1.25rem;
+      transition: all 0.15s;
+    }
+
+    .ticker-edit-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* ===== Panel (Card) ===== */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-12);
+      padding: 1rem 1.25rem;
+      box-shadow: var(--elevation-1);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    .panel-title {
+      font-size: 0.875rem;
+      font-weight: 700;
+    }
+
+    /* ===== Time tabs ===== */
+    .time-tabs {
+      display: flex;
+      gap: 4px;
+    }
+
+    .time-tabs button {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      padding: 4px 12px;
+      border-radius: var(--radius-4);
+      font-size: 0.75rem;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .time-tabs button:hover {
+      color: var(--text);
+      background: var(--color-gray-50);
+    }
+
+    .time-tabs button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .time-tabs button.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--color-white);
+    }
+
+    /* ===== Charts grid ===== */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .charts-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .charts-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+
+    @media (max-width: 48rem) {
+      .charts-grid, .charts-grid.cols-3 { grid-template-columns: 1fr; }
+    }
+
+    .mini-chart-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-8);
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .mini-chart-panel:hover {
+      box-shadow: var(--elevation-1);
+    }
+
+    .mini-chart-panel.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(38,74,244,0.12);
+    }
+
+    .mini-chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .mini-chart-title {
+      font-size: 0.8125rem;
+      font-weight: 700;
+    }
+
+    .mini-chart-price {
+      font-size: 0.75rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+
+    .mini-chart-container {
+      position: relative;
+      height: 120px;
+    }
+
+    .chart-container {
+      position: relative;
+      height: 300px;
+    }
+
+    /* ===== Dashboard grid ===== */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1rem;
+    }
+
+    @media (max-width: 48rem) {
+      .dashboard-grid { grid-template-columns: 1fr; }
+    }
+
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    /* ===== Stats ===== */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat-item {
+      background: var(--color-gray-50);
+      border-radius: var(--radius-8);
+      padding: 10px 12px;
+    }
+
+    .stat-label {
+      font-size: 0.6875rem;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-value {
+      font-size: 0.9375rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+
+    /* ===== Volume ===== */
+    .volume-chart-container {
+      position: relative;
+      height: 140px;
+    }
+
+    /* ===== News ===== */
+    .news-list { list-style: none; }
+
+    .news-item {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--color-gray-100);
+    }
+
+    .news-item:last-child { border-bottom: none; }
+
+    .news-time {
+      font-size: 0.6875rem;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .news-title {
+      font-size: 0.8125rem;
+      line-height: 1.6;
+    }
+
+    /* ===== Rankings ===== */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    @media (max-width: 48rem) {
+      .bottom-grid { grid-template-columns: 1fr; }
+    }
+
+    .ranking-list { list-style: none; }
+
+    .ranking-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--color-gray-100);
+      font-size: 0.8125rem;
+    }
+
+    .ranking-item:last-child { border-bottom: none; }
+
+    .ranking-symbol {
+      font-weight: 700;
+      font-family: var(--font-mono);
+      min-width: 60px;
+    }
+
+    .ranking-name {
+      color: var(--text-secondary);
+      flex: 1;
+      margin: 0 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ranking-change {
+      font-weight: 700;
+      font-family: var(--font-mono);
+      min-width: 65px;
+      text-align: right;
+    }
+
+    /* ===== Modal ===== */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.4);
+      backdrop-filter: blur(2px);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-16);
+      width: 560px;
+      max-width: 92vw;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.25rem 1.5rem 0;
+    }
+
+    .modal-header h2 {
+      font-size: 1.0625rem;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.375rem;
+      cursor: pointer;
+      padding: 4px;
+      line-height: 1;
+      border-radius: var(--radius-4);
+    }
+
+    .modal-close:hover { color: var(--text); background: var(--color-gray-50); }
+    .modal-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .modal-search {
+      margin: 1rem 1.5rem 0;
+      padding: 10px 14px;
+      background: var(--color-gray-50);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-8);
+      color: var(--text);
+      font-size: 0.875rem;
+      font-family: var(--font-sans);
+      outline: none;
+      width: calc(100% - 3rem);
+    }
+
+    .modal-search::placeholder { color: var(--text-muted); }
+    .modal-search:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(38,74,244,0.15); }
+
+    .modal-filters {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0.75rem 1.5rem 0;
+      flex-wrap: wrap;
+    }
+
+    .modal-filters select {
+      background: var(--color-gray-50);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-4);
+      color: var(--text);
+      font-size: 0.8125rem;
+      font-family: var(--font-sans);
+      padding: 6px 10px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .modal-filters select:focus { border-color: var(--accent); }
+
+    .modal-count {
+      padding: 6px 1.5rem 0;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .modal-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.5rem 1.5rem 1rem;
+      list-style: none;
+    }
+
+    .modal-list-item {
+      display: flex;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: var(--radius-8);
+      cursor: pointer;
+      transition: background 0.12s;
+      gap: 10px;
+    }
+
+    .modal-list-item:hover { background: var(--color-gray-50); }
+
+    .modal-list-item input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 16px; height: 16px;
+      cursor: pointer;
+    }
+
+    .modal-list-item .item-symbol {
+      font-weight: 700;
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      min-width: 50px;
+    }
+
+    .modal-list-item .item-name {
+      flex: 1;
+      font-size: 0.8125rem;
+    }
+
+    .modal-list-item .item-sector {
+      font-size: 0.6875rem;
+      color: var(--text-secondary);
+      background: var(--color-gray-50);
+      padding: 2px 8px;
+      border-radius: var(--radius-4);
+    }
+
+    .modal-footer {
+      padding: 1rem 1.5rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .modal-footer button {
+      padding: 8px 20px;
+      border-radius: var(--radius-8);
+      font-size: 0.8125rem;
+      font-weight: 700;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .modal-footer button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn-cancel {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .btn-cancel:hover { color: var(--text); border-color: var(--color-gray-420); }
+
+    .btn-apply {
+      background: var(--accent);
+      border: 1px solid var(--accent);
+      color: var(--color-white);
+    }
+
+    .btn-apply:hover { filter: brightness(1.1); }
+
+    /* ===== Focus visible (accessibility) ===== */
+    a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* ===== Skip link (accessibility) ===== */
+    .skip-link {
+      position: absolute;
+      top: -40px; left: 0;
+      background: var(--accent);
+      color: var(--color-white);
+      padding: 8px 16px;
+      z-index: 9999;
+      font-size: 0.875rem;
+      text-decoration: none;
+      border-radius: 0 0 var(--radius-8) 0;
+    }
+
+    .skip-link:focus { top: 0; }
   </style>
 </head>
 <body>
 
+<a href="#main-content" class="skip-link">メインコンテンツへスキップ</a>
+
 <header>
-  <h1>Stock Dashboard</h1>
-  <div class="header-time">
-    <span class="live"></span>
+  <h1>株価ダッシュボード <span class="badge">DADS準拠</span></h1>
+  <div class="header-time" aria-live="polite">
+    <span class="live" aria-hidden="true"></span>
     <span id="currentTime"></span>
   </div>
 </header>
 
-<main>
+<main id="main-content">
   <!-- 日経影響指標セクション -->
-  <div class="influence-section">
+  <section class="influence-section" aria-label="日経平均 影響指標">
     <div class="influence-header">
-      <div class="influence-title">
+      <div class="section-title">
         日経平均 影響指標
-        <span class="subtitle">— 米国株・先物・為替 → 日経への影響フロー</span>
+        <span class="sub">米国株・先物・為替 → 日経への影響フロー</span>
       </div>
-      <div style="font-size:11px;color:var(--text-dim);" id="infUpdateTime">更新中...</div>
+      <div style="font-size:0.6875rem;color:var(--text-secondary);font-family:var(--font-mono)" id="infUpdateTime">更新中...</div>
     </div>
     <div class="influence-flow" id="influenceFlow">
       <!-- US Markets -->
@@ -755,120 +854,110 @@
         <div class="influence-cards">
           <div class="inf-card card-us" id="inf-dji">
             <div class="inf-name">NYダウ</div>
-            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-price">--</div>
             <div class="inf-change">--</div>
             <span class="inf-tag inf-tag-strong">強影響</span>
           </div>
           <div class="inf-card card-us" id="inf-nasdaq">
             <div class="inf-name">NASDAQ</div>
-            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-price">--</div>
             <div class="inf-change">--</div>
             <span class="inf-tag inf-tag-strong">強影響</span>
           </div>
           <div class="inf-card card-us" id="inf-sp500">
-            <div class="inf-name">S&P 500</div>
-            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-name">S&amp;P 500</div>
+            <div class="inf-price">--</div>
             <div class="inf-change">--</div>
             <span class="inf-tag inf-tag-strong">強影響</span>
           </div>
           <div class="inf-card card-us" id="inf-vix">
             <div class="inf-name">VIX 恐怖指数</div>
-            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-price">--</div>
             <div class="inf-change">--</div>
             <span class="inf-tag inf-tag-medium">リスク指標</span>
           </div>
         </div>
       </div>
-
-      <div class="influence-arrow">→</div>
-
+      <div class="influence-arrow" aria-hidden="true">→</div>
       <!-- Futures -->
       <div class="influence-group">
         <div class="influence-group-label label-futures">先物 24H</div>
         <div class="influence-cards">
           <div class="inf-card card-futures" id="inf-nk-futures">
             <div class="inf-name">CME日経先物</div>
-            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-price">--</div>
             <div class="inf-change">--</div>
             <span class="inf-tag inf-tag-strong">翌朝予測</span>
           </div>
           <div class="inf-card card-futures" id="inf-dji-futures">
             <div class="inf-name">ダウ先物</div>
-            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-price">--</div>
             <div class="inf-change">--</div>
             <span class="inf-tag inf-tag-medium">間接影響</span>
           </div>
           <div class="inf-card card-futures" id="inf-nq-futures">
             <div class="inf-name">NASDAQ先物</div>
-            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-price">--</div>
             <div class="inf-change">--</div>
             <span class="inf-tag inf-tag-medium">間接影響</span>
           </div>
         </div>
       </div>
-
-      <div class="influence-arrow">→</div>
-
+      <div class="influence-arrow" aria-hidden="true">→</div>
       <!-- FX & Macro -->
       <div class="influence-group">
         <div class="influence-group-label label-fx">為替・金利</div>
         <div class="influence-cards">
           <div class="inf-card card-fx" id="inf-usdjpy">
             <div class="inf-name">ドル円 USD/JPY</div>
-            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-price">--</div>
             <div class="inf-change">--</div>
             <span class="inf-tag inf-tag-strong">増幅/減衰</span>
           </div>
           <div class="inf-card card-macro" id="inf-us10y">
             <div class="inf-name">米10年債利回り</div>
-            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-price">--</div>
             <div class="inf-change">--</div>
             <span class="inf-tag inf-tag-medium">構造影響</span>
           </div>
         </div>
       </div>
-
-      <div class="influence-arrow">→</div>
-
-      <!-- Result: Nikkei -->
+      <div class="influence-arrow" aria-hidden="true">→</div>
+      <!-- Result -->
       <div class="influence-group">
         <div class="influence-group-label label-nikkei">日本市場 9:00〜15:30</div>
         <div class="influence-cards">
           <div class="inf-card card-nikkei" id="inf-nikkei">
             <div class="inf-name">日経平均</div>
-            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-price">--</div>
             <div class="inf-change">--</div>
             <span class="inf-tag inf-tag-strong">最終結果</span>
           </div>
-          <div class="inf-card card-nikkei" id="inf-topix" style="border-color:#f59e0b">
+          <div class="inf-card card-nikkei" id="inf-topix" style="border-left-color:#f57f17">
             <div class="inf-name">TOPIX</div>
-            <div class="inf-price" style="color:var(--text-dim)">--</div>
+            <div class="inf-price">--</div>
             <div class="inf-change">--</div>
             <span class="inf-tag inf-tag-medium">参考指標</span>
           </div>
         </div>
       </div>
     </div>
-
-    <!-- 影響サマリー -->
-    <div class="influence-summary" id="influenceSummary">
-      データ取得中...
-    </div>
-  </div>
+    <div class="influence-summary" id="influenceSummary" aria-live="polite">データ取得中...</div>
+  </section>
 
   <!-- Ticker bar -->
-  <div class="ticker-bar" id="tickerBar"></div>
+  <div class="ticker-bar" id="tickerBar" role="list" aria-label="選択銘柄一覧"></div>
 
   <!-- Time range tabs -->
-  <div class="panel" style="margin-bottom: 16px;">
+  <div class="panel" style="margin-bottom:0.75rem;">
     <div class="panel-header" style="margin-bottom:0;">
       <div class="panel-title">チャート一覧</div>
-      <div class="time-tabs" id="timeTabs">
-        <button data-range="1D" class="active">1日</button>
-        <button data-range="1W">1週</button>
-        <button data-range="1M">1月</button>
-        <button data-range="3M">3月</button>
-        <button data-range="1Y">1年</button>
+      <div class="time-tabs" id="timeTabs" role="tablist" aria-label="チャート期間">
+        <button data-range="1D" class="active" role="tab" aria-selected="true">1日</button>
+        <button data-range="1W" role="tab" aria-selected="false">1週</button>
+        <button data-range="1M" role="tab" aria-selected="false">1月</button>
+        <button data-range="3M" role="tab" aria-selected="false">3月</button>
+        <button data-range="1Y" role="tab" aria-selected="false">1年</button>
       </div>
     </div>
   </div>
@@ -876,32 +965,26 @@
   <!-- Multi-chart grid -->
   <div class="charts-grid" id="chartsGrid"></div>
 
-  <!-- Detail section for selected stock -->
-  <div class="dashboard-grid" style="margin-top: 20px;">
+  <!-- Detail section -->
+  <div class="dashboard-grid">
     <div>
-      <!-- Selected stock large chart -->
       <div class="panel">
         <div class="panel-header">
           <div class="panel-title" id="chartTitle">7203 トヨタ自動車</div>
-          <div class="panel-title" id="chartSubtitle" style="font-size:12px;color:var(--text-dim)">詳細チャート（上のミニチャートをクリックで切替）</div>
+          <div style="font-size:0.6875rem;color:var(--text-secondary)">詳細チャート（上のミニチャートをクリックで切替）</div>
         </div>
         <div class="chart-container">
           <canvas id="priceChart"></canvas>
         </div>
       </div>
-
-      <!-- Stats -->
-      <div class="panel" style="margin-top: 20px;">
+      <div class="panel" style="margin-top:1rem;">
         <div class="panel-header">
           <div class="panel-title">詳細情報</div>
         </div>
         <div class="stats-grid" id="statsGrid"></div>
       </div>
     </div>
-
-    <!-- Right column -->
     <div class="right-column">
-      <!-- Volume -->
       <div class="panel">
         <div class="panel-header">
           <div class="panel-title">出来高</div>
@@ -910,8 +993,6 @@
           <canvas id="volumeChart"></canvas>
         </div>
       </div>
-
-      <!-- News -->
       <div class="panel">
         <div class="panel-header">
           <div class="panel-title">最新ニュース</div>
@@ -921,7 +1002,7 @@
     </div>
   </div>
 
-  <!-- Bottom: Rankings -->
+  <!-- Rankings -->
   <div class="bottom-grid">
     <div class="panel">
       <div class="panel-header">
@@ -939,18 +1020,18 @@
 </main>
 
 <!-- Stock Selector Modal -->
-<div class="modal-overlay" id="modalOverlay">
+<div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-label="銘柄選択">
   <div class="modal">
     <div class="modal-header">
       <h2>銘柄を選択</h2>
-      <button class="modal-close" id="modalClose">&times;</button>
+      <button class="modal-close" id="modalClose" aria-label="閉じる">&times;</button>
     </div>
     <input type="text" class="modal-search" id="modalSearch" placeholder="銘柄コードまたは名前で検索...">
     <div class="modal-filters">
-      <select id="sectorFilter">
+      <select id="sectorFilter" aria-label="セクター絞り込み">
         <option value="">全セクター</option>
       </select>
-      <select id="selectionFilter">
+      <select id="selectionFilter" aria-label="選択状態で絞り込み">
         <option value="">全て表示</option>
         <option value="selected">選択中のみ</option>
         <option value="unselected">未選択のみ</option>
@@ -989,7 +1070,6 @@ async function fetchWithProxy(url) {
   throw new Error('All proxies failed');
 }
 
-// Yahoo Finance v8 chart API (per stock, returns quote + chart)
 async function fetchYahooQuote(symbol) {
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${symbol}.T?range=1d&interval=5m&includePrePost=false`;
   const data = await fetchWithProxy(url);
@@ -1006,7 +1086,6 @@ async function fetchYahooQuote(symbol) {
   };
 }
 
-// Yahoo Finance v8 chart data for different time ranges
 async function fetchYahooChart(symbol, range) {
   const rangeMap = {
     '1D': { range: '1d', interval: '5m' },
@@ -1023,9 +1102,6 @@ async function fetchYahooChart(symbol, range) {
   const quotes = result.indicators.quote[0];
   const closes = quotes.close || [];
   const volumes = quotes.volume || [];
-  const opens = quotes.open || [];
-  const highs = quotes.high || [];
-  const lows = quotes.low || [];
 
   const labels = timestamps.map(ts => {
     const d = new Date(ts * 1000);
@@ -1037,7 +1113,6 @@ async function fetchYahooChart(symbol, range) {
     labels,
     prices: closes.map(c => c !== null ? +c.toFixed(1) : null),
     volumes: volumes.map(v => v || 0),
-    opens, highs, lows,
     previousClose: result.meta.chartPreviousClose || result.meta.previousClose
   };
 }
@@ -1047,7 +1122,6 @@ async function fetchYahooChart(symbol, range) {
 // ========================================
 const defaultSymbols = ['7203','6758','9984','6861','9432','8306','6501','7974','4063','6902'];
 
-// localStorageから保存済み銘柄を復元（なければデフォルト）
 function loadSavedSymbols() {
   try {
     const saved = localStorage.getItem('stock-dashboard-symbols');
@@ -1065,7 +1139,6 @@ function saveStocks() {
   } catch(e) {}
 }
 
-// stocks は { symbol, name, sector, price, change, ... } を保持
 const savedSymbols = loadSavedSymbols();
 let stocks = allStocks.filter(s => savedSymbols.includes(s.symbol))
   .sort((a, b) => savedSymbols.indexOf(a.symbol) - savedSymbols.indexOf(b.symbol))
@@ -1073,8 +1146,22 @@ let stocks = allStocks.filter(s => savedSymbols.includes(s.symbol))
 if (stocks.length === 0) stocks = allStocks.filter(s => defaultSymbols.includes(s.symbol)).map(s => ({...s, price: null, change: null, loading: true}));
 let selectedStock = stocks[0];
 let priceChart, volumeChart;
-let miniCharts = {}; // symbol -> Chart instance
+let miniCharts = {};
 let currentRange = '1D';
+
+// DADS Chart colors
+const CHART_COLORS = {
+  up: '#259d63',
+  upBg: 'rgba(37,157,99,0.08)',
+  down: '#ec0000',
+  downBg: 'rgba(236,0,0,0.06)',
+  grid: '#e6e6e6',
+  tick: '#767676',
+  tooltipBg: '#ffffff',
+  tooltipBorder: '#cccccc',
+  tooltipText: '#1a1a1a',
+  tooltipTitle: '#767676',
+};
 
 // ========================================
 //  株価取得 & 更新
@@ -1110,20 +1197,20 @@ async function fetchAllQuotes() {
 function renderTickers() {
   const bar = document.getElementById('tickerBar');
   bar.innerHTML = stocks.map(s => {
-    const priceStr = s.loading ? '<span style="color:var(--text-dim)">取得中...</span>'
-                   : s.error ? '<span style="color:var(--text-dim)">--</span>'
+    const priceStr = s.loading ? '<span style="color:var(--text-muted)">取得中...</span>'
+                   : s.error ? '<span style="color:var(--text-muted)">--</span>'
                    : s.price.toLocaleString();
     const changeStr = s.loading || s.error || s.change === null ? ''
                     : `<div class="change ${s.change >= 0 ? 'up' : 'down'}">${s.change >= 0 ? '+' : ''}${s.change.toFixed(2)}%</div>`;
     return `
-    <div class="ticker-card ${s.symbol === selectedStock.symbol ? 'active' : ''}" data-symbol="${s.symbol}">
-      <button class="ticker-remove" data-remove="${s.symbol}">&times;</button>
+    <div class="ticker-card ${s.symbol === selectedStock.symbol ? 'active' : ''}" data-symbol="${s.symbol}" role="listitem">
+      <button class="ticker-remove" data-remove="${s.symbol}" aria-label="${s.name}を削除">&times;</button>
       <div class="symbol">${s.symbol}</div>
       <div class="name">${s.name}</div>
       <div class="price">${priceStr}</div>
       ${changeStr}
     </div>`;
-  }).join('') + '<div class="ticker-edit-btn" id="tickerEditBtn" title="銘柄を編集">+</div>';
+  }).join('') + '<div class="ticker-edit-btn" id="tickerEditBtn" title="銘柄を編集" role="button" tabindex="0" aria-label="銘柄を追加・編集">+</div>';
 
   bar.querySelectorAll('.ticker-remove').forEach(btn => {
     btn.addEventListener('click', (e) => {
@@ -1148,12 +1235,19 @@ function renderTickers() {
       currentRange = '1D';
       updateChart('1D');
       renderStats();
-      document.querySelectorAll('.time-tabs button').forEach(b => b.classList.remove('active'));
-      document.querySelector('.time-tabs button[data-range="1D"]').classList.add('active');
+      document.querySelectorAll('.time-tabs button').forEach(b => {
+        b.classList.remove('active');
+        b.setAttribute('aria-selected', 'false');
+      });
+      const btn1d = document.querySelector('.time-tabs button[data-range="1D"]');
+      btn1d.classList.add('active');
+      btn1d.setAttribute('aria-selected', 'true');
     });
   });
 
-  document.getElementById('tickerEditBtn').addEventListener('click', openModal);
+  const editBtn = document.getElementById('tickerEditBtn');
+  editBtn.addEventListener('click', openModal);
+  editBtn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal(); } });
 }
 
 // ========================================
@@ -1200,7 +1294,7 @@ function renderModalList() {
 
   document.getElementById('modalList').innerHTML = filtered.map(s => `
     <li class="modal-list-item" data-symbol="${s.symbol}">
-      <input type="checkbox" ${modalSelection.has(s.symbol) ? 'checked' : ''}>
+      <input type="checkbox" ${modalSelection.has(s.symbol) ? 'checked' : ''} aria-label="${s.symbol} ${s.name}">
       <span class="item-symbol">${s.symbol}</span>
       <span class="item-name">${s.name}</span>
       <span class="item-sector">${s.sector}</span>
@@ -1210,11 +1304,8 @@ function renderModalList() {
   document.querySelectorAll('.modal-list-item').forEach(item => {
     item.addEventListener('click', () => {
       const sym = item.dataset.symbol;
-      if (modalSelection.has(sym)) {
-        modalSelection.delete(sym);
-      } else {
-        modalSelection.add(sym);
-      }
+      if (modalSelection.has(sym)) modalSelection.delete(sym);
+      else modalSelection.add(sym);
       item.querySelector('input').checked = modalSelection.has(sym);
       document.getElementById('modalCount').textContent =
         `${modalSelection.size} 銘柄選択中 / ${document.querySelectorAll('.modal-list-item').length} 件表示 / 全 ${allStocks.length} 銘柄`;
@@ -1224,42 +1315,28 @@ function renderModalList() {
 
 function applyModal() {
   if (modalSelection.size === 0) return;
-
   const existingMap = {};
   stocks.forEach(s => existingMap[s.symbol] = s);
-
   stocks.length = 0;
   allStocks.forEach(s => {
-    if (modalSelection.has(s.symbol)) {
-      stocks.push(existingMap[s.symbol] || {...s, price: null, change: null, loading: true});
-    }
+    if (modalSelection.has(s.symbol)) stocks.push(existingMap[s.symbol] || {...s, price: null, change: null, loading: true});
   });
-
-  if (!stocks.find(s => s.symbol === selectedStock.symbol)) {
-    selectedStock = stocks[0];
-  }
-
+  if (!stocks.find(s => s.symbol === selectedStock.symbol)) selectedStock = stocks[0];
   saveStocks();
   renderTickers();
   renderChartsGrid();
   closeModal();
-
-  // 新しい銘柄の価格を取得
-  fetchAllQuotes().then(() => {
-    updateChart(currentRange);
-  });
+  fetchAllQuotes().then(() => { updateChart(currentRange); });
 }
 
-// Modal event listeners
 document.getElementById('modalClose').addEventListener('click', closeModal);
 document.getElementById('modalCancel').addEventListener('click', closeModal);
 document.getElementById('modalApply').addEventListener('click', applyModal);
 document.getElementById('modalSearch').addEventListener('input', () => renderModalList());
 document.getElementById('sectorFilter').addEventListener('change', () => renderModalList());
 document.getElementById('selectionFilter').addEventListener('change', () => renderModalList());
-document.getElementById('modalOverlay').addEventListener('click', (e) => {
-  if (e.target === e.currentTarget) closeModal();
-});
+document.getElementById('modalOverlay').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.getElementById('modalOverlay').classList.contains('open')) closeModal(); });
 
 // ========================================
 //  チャートデータ取得ヘルパー
@@ -1298,14 +1375,13 @@ async function getChartData(symbol, range) {
 }
 
 // ========================================
-//  ミニチャートグリッド描画
+//  ミニチャートグリッド
 // ========================================
 function renderChartsGrid() {
   const grid = document.getElementById('chartsGrid');
   const count = stocks.length;
   grid.className = 'charts-grid';
   if (count <= 2) grid.classList.add('cols-2');
-  else if (count <= 6) grid.classList.add('cols-3');
   else grid.classList.add('cols-3');
 
   grid.innerHTML = stocks.map(s => {
@@ -1336,23 +1412,19 @@ function renderChartsGrid() {
 }
 
 async function updateAllMiniCharts(range) {
-  // Destroy old mini charts
   Object.values(miniCharts).forEach(c => c.destroy());
   miniCharts = {};
-
   renderChartsGrid();
 
-  // Fetch chart data for all stocks in parallel
   const promises = stocks.map(async (s) => {
     const data = await getChartData(s.symbol, range);
     if (data.prices.length === 0) return;
-
     const canvas = document.getElementById(`miniChart_${s.symbol}`);
     if (!canvas) return;
 
     const isUp = data.prices[data.prices.length - 1] >= data.prices[0];
-    const lineColor = isUp ? '#00c853' : '#ff1744';
-    const bgColor = isUp ? 'rgba(0,200,83,0.08)' : 'rgba(255,23,68,0.08)';
+    const lineColor = isUp ? CHART_COLORS.up : CHART_COLORS.down;
+    const bgColor = isUp ? CHART_COLORS.upBg : CHART_COLORS.downBg;
 
     miniCharts[s.symbol] = new Chart(canvas, {
       type: 'line',
@@ -1376,148 +1448,80 @@ async function updateAllMiniCharts(range) {
         plugins: {
           legend: { display: false },
           tooltip: {
-            backgroundColor: '#1a1d2e',
-            borderColor: '#2a2d3e',
+            backgroundColor: CHART_COLORS.tooltipBg,
+            borderColor: CHART_COLORS.tooltipBorder,
             borderWidth: 1,
-            titleColor: '#8b8fa3',
-            bodyColor: '#e1e4ed',
-            bodyFont: { size: 11, weight: '600' },
-            callbacks: {
-              label: ctx => `¥${ctx.parsed.y.toLocaleString()}`
-            }
+            titleColor: CHART_COLORS.tooltipTitle,
+            bodyColor: CHART_COLORS.tooltipText,
+            bodyFont: { size: 11, weight: '700', family: "'Noto Sans Mono', monospace" },
+            callbacks: { label: ctx => `¥${ctx.parsed.y.toLocaleString()}` }
           }
         },
         scales: {
           x: {
-            ticks: { color: '#8b8fa3', maxTicksLimit: 4, font: { size: 9 } },
-            grid: { color: 'rgba(255,255,255,0.03)' }
+            ticks: { color: CHART_COLORS.tick, maxTicksLimit: 4, font: { size: 9, family: "'Noto Sans Mono', monospace" } },
+            grid: { color: CHART_COLORS.grid }
           },
           y: {
-            ticks: {
-              color: '#8b8fa3',
-              font: { size: 9 },
-              maxTicksLimit: 4,
-              callback: v => '¥' + v.toLocaleString()
-            },
-            grid: { color: 'rgba(255,255,255,0.03)' }
+            ticks: { color: CHART_COLORS.tick, font: { size: 9, family: "'Noto Sans Mono', monospace" }, maxTicksLimit: 4, callback: v => '¥' + v.toLocaleString() },
+            grid: { color: CHART_COLORS.grid }
           }
         },
         interaction: { intersect: false, mode: 'index' }
       }
     });
   });
-
   await Promise.allSettled(promises);
 }
 
 // ========================================
-//  詳細チャート（選択銘柄の大きいチャート）
+//  詳細チャート
 // ========================================
 async function updateDetailChart(range) {
   document.getElementById('chartTitle').textContent = `${selectedStock.symbol} ${selectedStock.name}`;
-
   const data = await getChartData(selectedStock.symbol, range);
   if (data.prices.length === 0) return;
 
   const { labels, prices, volumes } = data;
   const isUp = prices[prices.length - 1] >= prices[0];
-  const lineColor = isUp ? '#00c853' : '#ff1744';
-  const bgColor = isUp ? 'rgba(0,200,83,0.1)' : 'rgba(255,23,68,0.1)';
+  const lineColor = isUp ? CHART_COLORS.up : CHART_COLORS.down;
+  const bgColor = isUp ? CHART_COLORS.upBg : CHART_COLORS.downBg;
 
   if (priceChart) priceChart.destroy();
   priceChart = new Chart(document.getElementById('priceChart'), {
     type: 'line',
-    data: {
-      labels,
-      datasets: [{
-        data: prices,
-        borderColor: lineColor,
-        backgroundColor: bgColor,
-        borderWidth: 2,
-        fill: true,
-        tension: 0.3,
-        pointRadius: 0,
-        pointHitRadius: 10,
-      }]
-    },
+    data: { labels, datasets: [{ data: prices, borderColor: lineColor, backgroundColor: bgColor, borderWidth: 2, fill: true, tension: 0.3, pointRadius: 0, pointHitRadius: 10 }] },
     options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: { duration: 400 },
+      responsive: true, maintainAspectRatio: false, animation: { duration: 400 },
       plugins: {
         legend: { display: false },
-        tooltip: {
-          backgroundColor: '#1a1d2e',
-          borderColor: '#2a2d3e',
-          borderWidth: 1,
-          titleColor: '#8b8fa3',
-          bodyColor: '#e1e4ed',
-          bodyFont: { weight: '600' },
-          callbacks: {
-            label: ctx => `¥${ctx.parsed.y.toLocaleString()}`
-          }
-        }
+        tooltip: { backgroundColor: CHART_COLORS.tooltipBg, borderColor: CHART_COLORS.tooltipBorder, borderWidth: 1, titleColor: CHART_COLORS.tooltipTitle, bodyColor: CHART_COLORS.tooltipText, bodyFont: { weight: '700', family: "'Noto Sans Mono', monospace" }, callbacks: { label: ctx => `¥${ctx.parsed.y.toLocaleString()}` } }
       },
       scales: {
-        x: {
-          ticks: { color: '#8b8fa3', maxTicksLimit: 8, font: { size: 11 } },
-          grid: { color: 'rgba(255,255,255,0.05)' }
-        },
-        y: {
-          ticks: {
-            color: '#8b8fa3',
-            font: { size: 11 },
-            callback: v => '¥' + v.toLocaleString()
-          },
-          grid: { color: 'rgba(255,255,255,0.05)' }
-        }
+        x: { ticks: { color: CHART_COLORS.tick, maxTicksLimit: 8, font: { size: 11, family: "'Noto Sans Mono', monospace" } }, grid: { color: CHART_COLORS.grid } },
+        y: { ticks: { color: CHART_COLORS.tick, font: { size: 11, family: "'Noto Sans Mono', monospace" }, callback: v => '¥' + v.toLocaleString() }, grid: { color: CHART_COLORS.grid } }
       },
       interaction: { intersect: false, mode: 'index' }
     }
   });
 
-  // 出来高チャート
   if (volumeChart) volumeChart.destroy();
   const volLabels = labels.slice(-20);
   const volData = volumes.slice(-20);
   volumeChart = new Chart(document.getElementById('volumeChart'), {
     type: 'bar',
-    data: {
-      labels: volLabels,
-      datasets: [{
-        data: volData,
-        backgroundColor: volData.map((_, i) =>
-          i > 0 && volData[i] >= volData[i-1] ? 'rgba(0,200,83,0.5)' : 'rgba(255,23,68,0.5)'
-        ),
-        borderRadius: 3,
-      }]
-    },
+    data: { labels: volLabels, datasets: [{ data: volData, backgroundColor: volData.map((_, i) => i > 0 && volData[i] >= volData[i-1] ? 'rgba(37,157,99,0.5)' : 'rgba(236,0,0,0.4)'), borderRadius: 3 }] },
     options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: { duration: 300 },
-      plugins: { legend: { display: false }, tooltip: {
-        callbacks: { label: ctx => ctx.parsed.y.toLocaleString() + ' 株' }
-      }},
+      responsive: true, maintainAspectRatio: false, animation: { duration: 300 },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.parsed.y.toLocaleString() + ' 株' } } },
       scales: {
-        x: {
-          ticks: { color: '#8b8fa3', maxTicksLimit: 6, font: { size: 10 } },
-          grid: { display: false }
-        },
-        y: {
-          ticks: {
-            color: '#8b8fa3',
-            font: { size: 10 },
-            callback: v => v >= 10000 ? (v / 10000).toFixed(0) + '万' : v.toLocaleString()
-          },
-          grid: { color: 'rgba(255,255,255,0.05)' }
-        }
+        x: { ticks: { color: CHART_COLORS.tick, maxTicksLimit: 6, font: { size: 10, family: "'Noto Sans Mono', monospace" } }, grid: { display: false } },
+        y: { ticks: { color: CHART_COLORS.tick, font: { size: 10, family: "'Noto Sans Mono', monospace" }, callback: v => v >= 10000 ? (v / 10000).toFixed(0) + '万' : v.toLocaleString() }, grid: { color: CHART_COLORS.grid } }
       }
     }
   });
 }
 
-// Combined update
 async function updateChart(range) {
   currentRange = range;
   updateAllMiniCharts(range);
@@ -1525,19 +1529,17 @@ async function updateChart(range) {
 }
 
 // ========================================
-//  詳細情報（実データ）
+//  詳細情報
 // ========================================
 function renderStats() {
   const s = selectedStock;
   if (!s.price) {
-    document.getElementById('statsGrid').innerHTML = '<div class="stat-item" style="grid-column:1/-1;text-align:center;"><div class="stat-value" style="color:var(--text-dim)">データ取得中...</div></div>';
+    document.getElementById('statsGrid').innerHTML = '<div class="stat-item" style="grid-column:1/-1;text-align:center;"><div class="stat-value" style="color:var(--text-muted)">データ取得中...</div></div>';
     return;
   }
-
   const fmt = v => v != null ? '¥' + Number(v).toLocaleString(undefined, {minimumFractionDigits: 1, maximumFractionDigits: 1}) : '--';
   const fmtVol = v => v != null ? Number(v).toLocaleString() + ' 株' : '--';
   const master = allStocks.find(m => m.symbol === s.symbol);
-
   const stats = [
     { label: '始値', value: fmt(s.open) },
     { label: '前日終値', value: fmt(s.previousClose) },
@@ -1548,7 +1550,6 @@ function renderStats() {
     { label: '現在値', value: fmt(s.price) },
     { label: '前日比', value: s.change != null ? (s.change >= 0 ? '+' : '') + s.change.toFixed(2) + '%' : '--' },
   ];
-
   document.getElementById('statsGrid').innerHTML = stats.map(st => `
     <div class="stat-item">
       <div class="stat-label">${st.label}</div>
@@ -1558,7 +1559,7 @@ function renderStats() {
 }
 
 // ========================================
-//  ニュース（静的）
+//  ニュース
 // ========================================
 function renderNews() {
   const news = [
@@ -1569,7 +1570,6 @@ function renderNews() {
     { time: '10:05', title: '半導体需要拡大でキーエンスが年初来高値更新' },
     { time: '09:30', title: 'メガバンク3行、揃って上昇 金利上昇期待が支え' },
   ];
-
   document.getElementById('newsList').innerHTML = news.map(n => `
     <li class="news-item">
       <div class="news-time">${n.time}</div>
@@ -1579,18 +1579,17 @@ function renderNews() {
 }
 
 // ========================================
-//  ランキング（選択銘柄のリアルデータ）
+//  ランキング
 // ========================================
 function renderRankings() {
   const withChange = stocks.filter(s => s.change !== null && !s.error);
   const sorted = [...withChange].sort((a, b) => b.change - a.change);
-
   const gainers = sorted.filter(s => s.change > 0).slice(0, 5);
   const losers = sorted.filter(s => s.change < 0).sort((a, b) => a.change - b.change).slice(0, 5);
 
   const render = (list, elId, emptyMsg) => {
     if (list.length === 0) {
-      document.getElementById(elId).innerHTML = `<li class="ranking-item" style="color:var(--text-dim)">${emptyMsg}</li>`;
+      document.getElementById(elId).innerHTML = `<li class="ranking-item" style="color:var(--text-muted)">${emptyMsg}</li>`;
       return;
     }
     document.getElementById(elId).innerHTML = list.map(s => `
@@ -1603,7 +1602,6 @@ function renderRankings() {
       </li>
     `).join('');
   };
-
   render(gainers, 'gainers', 'データ取得中...');
   render(losers, 'losers', 'データ取得中...');
 }
@@ -1613,8 +1611,12 @@ function renderRankings() {
 // ========================================
 document.getElementById('timeTabs').addEventListener('click', e => {
   if (e.target.tagName !== 'BUTTON') return;
-  document.querySelectorAll('.time-tabs button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.time-tabs button').forEach(b => {
+    b.classList.remove('active');
+    b.setAttribute('aria-selected', 'false');
+  });
   e.target.classList.add('active');
+  e.target.setAttribute('aria-selected', 'true');
   updateChart(e.target.dataset.range);
 });
 
@@ -1655,7 +1657,6 @@ async function fetchInfluenceData() {
       const price = meta.regularMarketPrice;
       const prevClose = meta.chartPreviousClose || meta.previousClose;
       const change = prevClose ? ((price - prevClose) / prevClose * 100) : 0;
-
       return { ...item, price, prevClose, change, ok: true };
     } catch (e) {
       console.warn(`Influence fetch failed: ${item.symbol}`, e.message);
@@ -1666,44 +1667,30 @@ async function fetchInfluenceData() {
   const results = await Promise.allSettled(promises);
   const infData = results.map(r => r.value);
 
-  // カードを更新
   infData.forEach(d => {
     const el = document.getElementById(d.id);
     if (!el || !d.ok) return;
-
     const priceEl = el.querySelector('.inf-price');
     const changeEl = el.querySelector('.inf-change');
 
     let priceStr;
-    if (d.fmt === 'fx') {
-      priceStr = d.price.toFixed(2);
-    } else if (d.fmt === 'yield') {
-      priceStr = d.price.toFixed(3) + '%';
-    } else if (d.fmt === 'vix') {
-      priceStr = d.price.toFixed(2);
-    } else {
-      priceStr = d.price >= 10000 ? d.price.toLocaleString(undefined, {maximumFractionDigits:0})
-                                  : d.price.toLocaleString(undefined, {maximumFractionDigits:2});
-    }
+    if (d.fmt === 'fx') priceStr = d.price.toFixed(2);
+    else if (d.fmt === 'yield') priceStr = d.price.toFixed(3) + '%';
+    else if (d.fmt === 'vix') priceStr = d.price.toFixed(2);
+    else priceStr = d.price >= 10000 ? d.price.toLocaleString(undefined, {maximumFractionDigits:0}) : d.price.toLocaleString(undefined, {maximumFractionDigits:2});
 
     priceEl.textContent = priceStr;
     priceEl.style.color = 'var(--text)';
 
     const isUp = d.change >= 0;
-    const changeColor = d.fmt === 'vix'
-      ? (isUp ? 'var(--red)' : 'var(--green)')  // VIXは逆: 上昇=悪い
-      : (isUp ? 'var(--green)' : 'var(--red)');
+    const changeColor = d.fmt === 'vix' ? (isUp ? 'var(--down)' : 'var(--up)') : (isUp ? 'var(--up)' : 'var(--down)');
     changeEl.textContent = `${isUp ? '+' : ''}${d.change.toFixed(2)}%`;
     changeEl.style.color = changeColor;
   });
 
-  // 影響サマリーを生成
   generateInfluenceSummary(infData);
-
-  // 更新時刻
   const now = new Date();
-  document.getElementById('infUpdateTime').textContent =
-    `最終更新: ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
+  document.getElementById('infUpdateTime').textContent = `最終更新: ${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`;
 }
 
 function generateInfluenceSummary(data) {
@@ -1712,46 +1699,32 @@ function generateInfluenceSummary(data) {
   const nk = find('inf-nk-futures');
   const fx = find('inf-usdjpy');
   const vix = find('inf-vix');
-  const nikkei = find('inf-nikkei');
 
   let parts = [];
-  let direction = '';
-  let dirClass = '';
-
-  if (sp?.ok) {
-    const s = sp.change >= 0 ? '上昇' : '下落';
-    parts.push(`<strong style="color:#60a5fa">S&P500</strong> ${sp.change >= 0 ? '+':''}${sp.change.toFixed(2)}%${s}`);
-  }
-  if (nk?.ok) {
-    const s = nk.change >= 0 ? '上昇' : '下落';
-    parts.push(`<strong style="color:#22d3ee">CME日経先物</strong> ${nk.change >= 0 ? '+':''}${nk.change.toFixed(2)}%${s}`);
-  }
-  if (fx?.ok) {
-    const level = fx.price;
-    const dir = fx.change >= 0 ? '円安方向' : '円高方向';
-    parts.push(`<strong style="color:#c084fc">ドル円</strong> ${level.toFixed(1)}円 (${dir})`);
-  }
+  if (sp?.ok) parts.push(`<strong style="color:#0031d8">S&P500</strong> ${sp.change >= 0 ? '+':''}${sp.change.toFixed(2)}%${sp.change >= 0 ? '上昇' : '下落'}`);
+  if (nk?.ok) parts.push(`<strong style="color:#00838f">CME日経先物</strong> ${nk.change >= 0 ? '+':''}${nk.change.toFixed(2)}%${nk.change >= 0 ? '上昇' : '下落'}`);
+  if (fx?.ok) parts.push(`<strong style="color:#7b1fa2">ドル円</strong> ${fx.price.toFixed(1)}円 (${fx.change >= 0 ? '円安方向' : '円高方向'})`);
   if (vix?.ok) {
     let vixLevel = vix.price < 15 ? '安定域' : vix.price < 20 ? 'やや警戒' : vix.price < 30 ? '警戒域' : '恐怖域';
-    parts.push(`<strong style="color:#f87171">VIX</strong> ${vix.price.toFixed(1)} (${vixLevel})`);
+    parts.push(`<strong style="color:#c62828">VIX</strong> ${vix.price.toFixed(1)} (${vixLevel})`);
   }
 
-  // 方向感の判定
   let score = 0;
   if (sp?.ok) score += sp.change > 0 ? 1 : -1;
   if (nk?.ok) score += nk.change > 0 ? 1.5 : -1.5;
-  if (fx?.ok) score += fx.change > 0 ? 0.5 : -0.5; // 円安=プラス
-  if (vix?.ok) score += vix.change < 0 ? 0.5 : -0.5; // VIX下落=プラス
+  if (fx?.ok) score += fx.change > 0 ? 0.5 : -0.5;
+  if (vix?.ok) score += vix.change < 0 ? 0.5 : -0.5;
 
-  if (score > 1) { direction = '↑ 上昇圧力'; dirClass = 'color:var(--green)'; }
-  else if (score < -1) { direction = '↓ 下落圧力'; dirClass = 'color:var(--red)'; }
-  else { direction = '→ 方向感なし'; dirClass = 'color:var(--text-dim)'; }
+  let direction, dirClass;
+  if (score > 1) { direction = '↑ 上昇圧力'; dirClass = 'color:var(--up)'; }
+  else if (score < -1) { direction = '↓ 下落圧力'; dirClass = 'color:var(--down)'; }
+  else { direction = '→ 方向感なし'; dirClass = 'color:var(--text-secondary)'; }
 
   const el = document.getElementById('influenceSummary');
   if (parts.length > 0) {
     el.innerHTML = `<span class="direction-label" style="${dirClass}">${direction}</span>` +
       parts.join(' ｜ ') +
-      `<br><span style="font-size:10px;color:var(--text-dim)">💡 CME日経先物 × ドル円 の2指標で翌日の方向感の80%は掴めます</span>`;
+      `<br><span style="font-size:0.625rem;color:var(--text-secondary)">CME日経先物 × ドル円 の2指標で翌日の方向感の80%は掴めます</span>`;
   }
 }
 
@@ -1759,7 +1732,7 @@ function generateInfluenceSummary(data) {
 //  初期化
 // ========================================
 fetchInfluenceData();
-setInterval(fetchInfluenceData, 120000); // 2分ごとに更新
+setInterval(fetchInfluenceData, 120000);
 
 renderTickers();
 renderChartsGrid();
@@ -1769,19 +1742,8 @@ renderRankings();
 updateClock();
 setInterval(updateClock, 1000);
 
-// Yahoo Finance APIから実データ取得 → チャートと全体を更新
-fetchAllQuotes().then(() => {
-  updateChart('1D');
-});
-
-// 60秒ごとに株価を自動更新
-setInterval(() => {
-  fetchAllQuotes().then(() => {
-    if (selectedStock && !selectedStock.loading) {
-      // チャートは手動操作時のみ更新（頻繁なAPI呼び出しを避ける）
-    }
-  });
-}, 60000);
+fetchAllQuotes().then(() => { updateChart('1D'); });
+setInterval(() => { fetchAllQuotes(); }, 60000);
 </script>
 
 </body>
